@@ -4766,7 +4766,7 @@ USART模块在总线上的位置</p>
 <p><a href="#USART">如图所示</a>，<strong>移位寄存器</strong>（Transmit Shift Register）实际上是一个由多个<strong>触发器</strong>组成的<strong>寄存器组</strong>，通常由8个或9个D触发器<strong>级联</strong>构成，每个<strong>触发器</strong>存储<strong>1个bit</strong>。</p>
 </li>
 <li>
-<p>写入发送数据寄存器的数据会自动移动到移位寄存器中，随后发送数据寄存器清空。</p>
+<p>写入发送数据寄存器的数据会自动移动到移位寄存器中，随后发送数据寄存器可再次写入数据。</p>
 </li>
 <li>
 <p>移位寄存器的数据每个周期整体<strong>右移</strong>一位，将最右端<strong>溢出</strong>的数据以电平形式，通过Tx发送出去。这样就实现了每次发送一位的效果。</p>
@@ -9507,6 +9507,99 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
       </tags>
   </entry>
   <entry>
+    <title>2-4.控制</title>
+    <url>/2026/11/23/2-4.%E6%8E%A7%E5%88%B6/</url>
+    <content><![CDATA[<p>之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行。</p>
+<p>本文记录控制有关的指令和机制，以及C语言中循环和switch语句的汇编实现。</p>
+<p>依然是x86-64架构。</p>
+<span id="more"></span>
+<p>机器代码对于控制的步骤：</p>
+<ol>
+<li>测试数据值</li>
+<li>根据结果改变控制流（更常见）或数据流。</li>
+</ol>
+<h1 id="条件码"><a class="markdownIt-Anchor" href="#条件码"></a> 条件码</h1>
+<h2 id="定义"><a class="markdownIt-Anchor" href="#定义"></a> 定义</h2>
+<p><strong>CPU</strong>中一组<strong>一个位</strong>的寄存器</p>
+<h2 id="作用"><a class="markdownIt-Anchor" href="#作用"></a> 作用</h2>
+<p>描述最近的算术或逻辑操作的属性</p>
+<h2 id="分类"><a class="markdownIt-Anchor" href="#分类"></a> 分类</h2>
+<table>
+<thead>
+<tr>
+<th>条件码</th>
+<th>标志</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CF</td>
+<td>进位</td>
+<td>检查无符号操作是否溢出</td>
+</tr>
+<tr>
+<td>ZF</td>
+<td>零标志</td>
+<td>检查最近操作是否得出结果0</td>
+</tr>
+<tr>
+<td>SF</td>
+<td>符号标志</td>
+<td>检查最近操作得到结果是否为负</td>
+</tr>
+<tr>
+<td>OF</td>
+<td>溢出标志</td>
+<td>检查最近的操作是否导致补码溢出（正负溢出均可）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>如果条件成立则置1，否则置0.</p>
+</blockquote>
+<h2 id="设置条件码的操作"><a class="markdownIt-Anchor" href="#设置条件码的操作"></a> 设置条件码的操作</h2>
+<p>相关的算术操作(见2-2)都可能更新条件码，以下记录只更新条件码的操作</p>
+<h3 id="cmp-s1-s2"><a class="markdownIt-Anchor" href="#cmp-s1-s2"></a> CMP S1, S2</h3>
+<ol>
+<li>计算S2-S1并设置标志</li>
+</ol>
+<blockquote>
+<p>与SUB指令的区别：CMP只更新条件码，不写入目的操作数。</p>
+</blockquote>
+<ol start="2">
+<li>有后缀cmpb, cmpw, cmpl和cmpq, 表示比较对应长度的数据。</li>
+</ol>
+<h3 id="test-s1-s2"><a class="markdownIt-Anchor" href="#test-s1-s2"></a> TEST S1, S2</h3>
+<ol>
+<li>计算S1&amp;S2, 检查某些位是否存在1或寄存器是否为0。</li>
+</ol>
+<blockquote>
+<p>与AND指令的区别：TEST只更新条件码，不写入寄存器。</p>
+</blockquote>
+<ol start="2">
+<li>
+<p>有后缀testb, testw, testl和testq, 表示测试对应长度的数据。</p>
+</li>
+<li>
+<p>示例:</p>
+<ul>
+<li>
+<p><code>testb $0x04, %al</code>表示检查%al的位2是否为1</p>
+</li>
+<li>
+<p><code>testq %rax, %rax</code>表示检查%rax是否为0</p>
+</li>
+</ul>
+</li>
+</ol>
+]]></content>
+      <tags>
+        <tag>学习笔记</tag>
+        <tag>CSAPP</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>SBUS协议</title>
     <url>/2026/11/23/SBUS%E5%8D%8F%E8%AE%AE/</url>
     <content><![CDATA[<p>SBUS通信协议以及在STM32上的详细实现, 前置知识为<a href="2026/07/22/%E4%B8%B2%E5%8F%A3/#more">串口</a>和<a href="2026/08/25/DMA/#more">DMA</a>的使用。</p>
@@ -9555,6 +9648,9 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 </li>
 <li>
 <p>SBUS每个通道的<strong>低位数据在前，高位数据在后</strong>。 例如，通道1的数据为11位，低8位存储在第1个字节的低8位，高3位存储在第2个字节的低3位。</p>
+<blockquote>
+<p>采用小端模式存储和传输数据。</p>
+</blockquote>
 </li>
 <li>
 <p>使用22个数据字节是因为<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>22</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>16</mn><mo>×</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">22 \times 8 = 16\times 11</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">22</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">16</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">11</span></span></span></span>，正好可以存储16个通道的数据，每个通道占用11位。</p>
@@ -9564,7 +9660,7 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 </li>
 </ol>
 <h1 id="sbus在stm32上的实现"><a class="markdownIt-Anchor" href="#sbus在stm32上的实现"></a> SBUS在STM32上的实现</h1>
-<p>最终目的是基于STM32F401RET6开发板, 实现四轴飞行器的遥控器接收机功能，使用SBUS协议接收遥控器的控制信号，并通过DMA和串口进行数据传输. 本文档仅介绍SBUS协议的实现以及和DMA的结合使用，具体的飞行器控制逻辑不在本文档范围内.</p>
+<p>最终目的是基于STM32F401RET6开发板, 实现四轴飞行器的遥控器接收机功能，使用SBUS协议接收遥控器的控制信号，并通过DMA和串口进行数据传输. 本文档仅介绍SBUS协议的实现以及和DMA的结合使用，具体的飞行器控制逻辑不在本文档范围内。</p>
 ]]></content>
       <tags>
         <tag>嵌入式</tag>
@@ -9581,7 +9677,7 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 <section class="about-profile" aria-label="个人资料">
     <h2 class="profile-window-title">个人资料</h2>
     <div class="about-profile-identity"><img src="&#x2F;images&#x2F;my-avatar.png" alt="" width="48" height="48"><strong>ZetaC</strong></div>
-    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">23 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
+    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">24 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
   </section>
 <p class="xp-profile-signature">The answer  is blowin'in the wind</p>
 </section>
