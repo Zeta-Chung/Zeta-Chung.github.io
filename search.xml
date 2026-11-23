@@ -9507,6 +9507,72 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
       </tags>
   </entry>
   <entry>
+    <title>SBUS协议</title>
+    <url>/2026/11/23/SBUS%E5%8D%8F%E8%AE%AE/</url>
+    <content><![CDATA[<p>SBUS通信协议以及在STM32上的详细实现, 前置知识为<a href="2026/07/22/%E4%B8%B2%E5%8F%A3/#more">串口</a>和<a href="2026/08/25/DMA/#more">DMA</a>的使用。</p>
+<span id="more"></span>
+<h1 id="sbus协议简介"><a class="markdownIt-Anchor" href="#sbus协议简介"></a> SBUS协议简介</h1>
+<h2 id="定义"><a class="markdownIt-Anchor" href="#定义"></a> 定义</h2>
+<p>SBUS协议是由Futaba公司开发的一种串行通信协议，主要用于<strong>遥控器和接收机</strong>之间的数据传输。它具有高效、低延迟和多通道支持的特点，广泛应用于无人机、遥控模型等领域。</p>
+<h2 id="数据帧格式"><a class="markdownIt-Anchor" href="#数据帧格式"></a> 数据帧格式</h2>
+<ol>
+<li>
+<p>一个完整的数据帧结构如下：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">字节位置</th>
+<th style="text-align:left">内容</th>
+<th style="text-align:left">描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">0</td>
+<td style="text-align:left">起始字节</td>
+<td style="text-align:left">固定为<strong>0x0F</strong></td>
+</tr>
+<tr>
+<td style="text-align:left">1-22</td>
+<td style="text-align:left">数据字节</td>
+<td style="text-align:left">包含16个通道的数据，每个通道占用11位</td>
+</tr>
+<tr>
+<td style="text-align:left">23</td>
+<td style="text-align:left">状态字节</td>
+<td style="text-align:left">指示接收机的状态，如失控、信号丢失等</td>
+</tr>
+<tr>
+<td style="text-align:left">24</td>
+<td style="text-align:left">结束字节</td>
+<td style="text-align:left">固定为<strong>0x00</strong></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>1中的每个字节只含8位的数据位, 但发送每个字节，都还需要1个起始位、1个<strong>偶校验位</strong>和<strong>2个停止位</strong>, 因此每个字节的实际传输位数为12位。</p>
+</li>
+<li>
+<p>SBUS每个通道的<strong>低位数据在前，高位数据在后</strong>。 例如，通道1的数据为11位，低8位存储在第1个字节的低8位，高3位存储在第2个字节的低3位。</p>
+</li>
+<li>
+<p>使用22个数据字节是因为<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>22</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>16</mn><mo>×</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">22 \times 8 = 16\times 11</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">22</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">16</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">11</span></span></span></span>，正好可以存储16个通道的数据，每个通道占用11位。</p>
+</li>
+<li>
+<p>传输速率为<strong>100000bps</strong>，使用<strong>8E2</strong>格式（8位数据位、偶校验、2位停止位）。</p>
+</li>
+</ol>
+<h1 id="sbus在stm32上的实现"><a class="markdownIt-Anchor" href="#sbus在stm32上的实现"></a> SBUS在STM32上的实现</h1>
+<p>最终目的是基于STM32F401RET6开发板, 实现四轴飞行器的遥控器接收机功能，使用SBUS协议接收遥控器的控制信号，并通过DMA和串口进行数据传输. 本文档仅介绍SBUS协议的实现以及和DMA的结合使用，具体的飞行器控制逻辑不在本文档范围内.</p>
+]]></content>
+      <tags>
+        <tag>嵌入式</tag>
+        <tag>学习笔记</tag>
+        <tag>STM32</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>关于</title>
     <url>/about/index.html</url>
     <content><![CDATA[<!-- xp-about -->
@@ -9515,7 +9581,7 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 <section class="about-profile" aria-label="个人资料">
     <h2 class="profile-window-title">个人资料</h2>
     <div class="about-profile-identity"><img src="&#x2F;images&#x2F;my-avatar.png" alt="" width="48" height="48"><strong>ZetaC</strong></div>
-    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">22 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
+    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">23 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
   </section>
 <p class="xp-profile-signature">The answer  is blowin'in the wind</p>
 </section>
