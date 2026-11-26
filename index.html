@@ -222,9 +222,15 @@
         <i class="far fa-calendar"></i>
       </span>
       <span class="post-meta-item-text">发表于</span>
-      
 
-      <time title="创建时间：2026-11-23 21:23:12 / 修改时间：22:33:18" itemprop="dateCreated datePublished" datetime="2026-11-23T21:23:12+08:00">2026-11-23</time>
+      <time title="创建时间：2026-11-23 21:23:12" itemprop="dateCreated datePublished" datetime="2026-11-23T21:23:12+08:00">2026-11-23</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar-check"></i>
+      </span>
+      <span class="post-meta-item-text">更新于</span>
+      <time title="修改时间：2026-11-26 22:11:26" itemprop="dateModified" datetime="2026-11-26T22:11:26+08:00">2026-11-26</time>
     </span>
 
   
@@ -237,19 +243,518 @@
     
     
     <div class="post-body" itemprop="articleBody"><div class="notification-summary"><div class="notification-summary-text">
-          <p>之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行。</p>
-<p>本文记录控制有关的指令和机制，以及C语言中循环和switch语句的汇编实现。</p>
-<p>依然是x86-64架构。</p>
-          </div></div><!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/2026/11/23/2-4.%E6%8E%A7%E5%88%B6/#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
+          <p>之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行，具体步骤如下：</p>
+<ol>
+<li>
+<p>测试数据值</p>
+</li>
+<li>
+<p>根据结果改变控制流（更常见）或数据流</p>
+</li>
+</ol>
+<p>本文记录相关内容。</p>
+<h1 id="核心概念"><a class="markdownIt-Anchor" href="#核心概念"></a> 核心概念</h1>
+<h2 id="控制流-选择执行哪条指令"><a class="markdownIt-Anchor" href="#控制流-选择执行哪条指令"></a> 控制流: 选择执行哪条指令</h2>
+<h2 id="数据流-选择指令传送哪个值"><a class="markdownIt-Anchor" href="#数据流-选择指令传送哪个值"></a> 数据流: 选择指令传送哪个值</h2>
+<h1 id="条件码"><a class="markdownIt-Anchor" href="#条件码"></a> 条件码</h1>
+<h2 id="定义"><a class="markdownIt-Anchor" href="#定义"></a> 定义</h2>
+<p><strong>CPU</strong>中一组<strong>一个位</strong>的寄存器</p>
+<h2 id="作用"><a class="markdownIt-Anchor" href="#作用"></a> 作用</h2>
+<p>描述最近的算术或逻辑操作的属性</p>
+<h2 id="条件码的使用方法"><a class="markdownIt-Anchor" href="#条件码的使用方法"></a> 条件码的使用方法</h2>
+<ol>
+<li>
+<p>根据条件码的<strong>某种组合</strong>将<strong>字节</strong>设置为0或1，2</p>
+</li>
+<li>
+<p>条件<strong>跳转</strong>到程序的某个部分</p>
+</li>
+<li>
+<p>有条件地<strong>传送数据</strong></p>
+</li>
+</ol>
+<h2 id="分类"><a class="markdownIt-Anchor" href="#分类"></a> 分类</h2>
+<table>
+<thead>
+<tr>
+<th>条件码</th>
+<th>标志</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CF</td>
+<td>进位</td>
+<td>检查无符号操作是否溢出</td>
+</tr>
+<tr>
+<td>ZF</td>
+<td>零标志</td>
+<td>检查最近操作是否得出结果0</td>
+</tr>
+<tr>
+<td>SF</td>
+<td>符号标志</td>
+<td>检查最近操作得到结果是否为负</td>
+</tr>
+<tr>
+<td>OF</td>
+<td>溢出标志</td>
+<td>检查最近的操作是否导致补码溢出（正负溢出均可）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>如果条件成立则置1，否则置0.</p>
+</blockquote>
+<h2 id="设置条件码的操作"><a class="markdownIt-Anchor" href="#设置条件码的操作"></a> 设置条件码的操作</h2>
+<p>相关的算术操作(见2-2)都可能更新条件码，以下记录只更新条件码的操作</p>
+<h3 id="cmp-s1-s2"><a class="markdownIt-Anchor" href="#cmp-s1-s2"></a> CMP S1, S2</h3>
+<ol>
+<li>计算S2-S1并设置标志</li>
+</ol>
+<blockquote>
+<p>与SUB指令的区别：CMP只更新条件码，不写入目的操作数。</p>
+</blockquote>
+<ol start="2">
+<li>有后缀cmpb, cmpw, cmpl和cmpq, 表示比较对应长度的数据。</li>
+</ol>
+<h3 id="test-s1-s2"><a class="markdownIt-Anchor" href="#test-s1-s2"></a> TEST S1, S2</h3>
+<ol>
+<li>计算S1&amp;S2, 检查某些位是否存在1或寄存器是否为0。</li>
+</ol>
+<blockquote>
+<p>与AND指令的区别：TEST只更新条件码，不写入寄存器。</p>
+</blockquote>
+<ol start="2">
+<li>
+<p>有后缀testb, testw, testl和testq, 表示测试对应长度的数据。</p>
+</li>
+<li>
+<p>示例:</p>
+<ul>
+<li>
+<p><code>testb $0x04, %al</code>表示检查%al的位2是否为1</p>
+</li>
+<li>
+<p><code>testq %rax, %rax</code>表示检查%rax是否为0</p>
+</li>
+</ul>
+</li>
+</ol>
+<h2 id="访问条件码set指令"><a class="markdownIt-Anchor" href="#访问条件码set指令"></a> 访问条件码:SET指令</h2>
+<p>对应<a href="#L20">根据条件码设置字节</a>的使用方法</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>同义名</th>
+<th>效果</th>
+<th>设置条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sete D</td>
+<td>setz</td>
+<td>将ZF的值写入字节D</td>
+<td>ZF=1</td>
+</tr>
+<tr>
+<td>setne D</td>
+<td>setnz</td>
+<td>将~ZF的值写入字节D</td>
+<td>ZF=0</td>
+</tr>
+<tr>
+<td>sets D</td>
+<td>无</td>
+<td>将SF的值写入D</td>
+<td>SF=1</td>
+</tr>
+<tr>
+<td>setns D</td>
+<td>无</td>
+<td>将~SF的值写入D</td>
+<td>SF=0</td>
+</tr>
+<tr>
+<td>setg D</td>
+<td>setnle</td>
+<td>将<sub>(SF^OF)&amp;</sub>ZF写入D</td>
+<td>有符号大于</td>
+</tr>
+<tr>
+<td>setge D</td>
+<td>setnl</td>
+<td>将~(SF^OF)写入D</td>
+<td>有符号大于等于</td>
+</tr>
+<tr>
+<td>setl D</td>
+<td>setnge</td>
+<td>将SF^OF写入D</td>
+<td>有符号小于</td>
+</tr>
+<tr>
+<td>setle D</td>
+<td>setng</td>
+<td>将SF^OF|ZF写入D</td>
+<td>有符号小于等于</td>
+</tr>
+<tr>
+<td>seta D</td>
+<td>setnbe</td>
+<td>将<sub>CF&amp;</sub>ZF写入D</td>
+<td>无符号大于</td>
+</tr>
+<tr>
+<td>setae D</td>
+<td>setnb</td>
+<td>将~CF写入D</td>
+<td>无符号大于等于</td>
+</tr>
+<tr>
+<td>setb D</td>
+<td>setnae</td>
+<td>将CF写入D</td>
+<td>无符号小于</td>
+</tr>
+<tr>
+<td>setbe D</td>
+<td>setna</td>
+<td>将CF|ZF写入D</td>
+<td>无符号小于等于</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>
+<p>同义名是同一条指令的不同写法，在生成汇编指令时编译器和反汇编器会随意选择同义名。</p>
+</li>
+<li>
+<p>设置条件：条件成立时向D写入1, 不成立时向D写入0。</p>
+</li>
+<li>
+<p>机器代码不会从类型上区分有符号和无符号值，因此需要用不同的指令和条件码组合区分它们。</p>
+</li>
+</ol>
+<h1 id="跳转指令jmp"><a class="markdownIt-Anchor" href="#跳转指令jmp"></a> 跳转指令jmp</h1>
+<h2 id="书写方法"><a class="markdownIt-Anchor" href="#书写方法"></a> 书写方法</h2>
+<ol>
+<li>
+<p>直接跳转: jmp后跟标号, 例如jmp label表示跳转到汇编代码中的标号label处</p>
+</li>
+<li>
+<p>间接跳转: jmp后跟<code>*操作数指示符</code>, 例如<code>jmp *%rax</code>表示跳转到%rax中的值处; <code>jmp *(%rax)</code>表示以%rax中的值作为地址，从内存中读出跳转目标</p>
+</li>
+<li>
+<p>各种其它变体</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>同义名</th>
+<th>跳转条件</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>je</td>
+<td>jz</td>
+<td>ZF</td>
+<td>相等或为0</td>
+</tr>
+<tr>
+<td>jne</td>
+<td>jnz</td>
+<td>~ZF</td>
+<td>不相等或不为0</td>
+</tr>
+<tr>
+<td>js</td>
+<td>\</td>
+<td>SF</td>
+<td>负数</td>
+</tr>
+<tr>
+<td>jns</td>
+<td>\</td>
+<td>~SF</td>
+<td>非负数</td>
+</tr>
+<tr>
+<td>jg</td>
+<td>jnle</td>
+<td><sub>(SF^OF)&amp;</sub>ZF</td>
+<td>有符号大于</td>
+</tr>
+<tr>
+<td>jge</td>
+<td>jnl</td>
+<td>~(SF^OF)</td>
+<td>有符号大于等于</td>
+</tr>
+<tr>
+<td>jl</td>
+<td>jnge</td>
+<td>SF^OF</td>
+<td>有符号小于</td>
+</tr>
+<tr>
+<td>jle</td>
+<td>jng</td>
+<td>(SF^OF)|ZF</td>
+<td>有符号小于等于</td>
+</tr>
+<tr>
+<td>ja</td>
+<td>jnbe</td>
+<td><sub>CF&amp;</sub>ZF</td>
+<td>无符号大于</td>
+</tr>
+<tr>
+<td>jae</td>
+<td>jnb</td>
+<td>~CF</td>
+<td>无符号大于等于</td>
+</tr>
+<tr>
+<td>jb</td>
+<td>jnae</td>
+<td>CF</td>
+<td>无符号小于</td>
+</tr>
+<tr>
+<td>jbe</td>
+<td>jna</td>
+<td>CF|ZF</td>
+<td>无符号小于等于</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>跳转条件：成立时跳转，不成立时继续顺序执行。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="jmp指令的编码"><a class="markdownIt-Anchor" href="#jmp指令的编码"></a> jmp指令的编码</h2>
+<p><a id="arrow"></a></p>
+<ol>
+<li>
+<p>跳转指令<strong>最常用</strong>的编码方式是PC-relative(<strong>PC相对寻址</strong>):将<strong>目标指令</strong>的地址与<strong>紧随跳转指令后的指令</strong>的地址之间的<strong>差</strong>作为编码，可编码为1，2或4字节。</p>
+</li>
+<li>
+<p>另一种方式是给出<em>绝对</em>地址，用<strong>四个字节</strong>直接指定目标。</p>
+</li>
+<li>
+<p>汇编器和链接器会选择适当的编码方式。</p>
+</li>
+</ol>
+<blockquote>
+<p>此处的编码是指二进制机器码。</p>
+</blockquote>
+<h3 id="pc相对寻址示例"><a class="markdownIt-Anchor" href="#pc相对寻址示例"></a> PC相对寻址示例</h3>
+<ol>
+<li>
+<p>详细示例：<br />
+汇编代码：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">    movq    %rdi, %rax</span><br><span class="line">    jmp     .L2</span><br><span class="line">.L3:</span><br><span class="line">    sarq    %rax</span><br><span class="line">.L2:</span><br><span class="line">    testq   %rax, %rax</span><br><span class="line">    jg      .L3</span><br><span class="line">    rep; ret</span><br></pre></td></tr></table></figure>
+<p>生成.o代码再反汇编后的结果（地址和机器码均为十六进制）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">0000000000000000 &lt;loop&gt;:</span><br><span class="line">0:   48 89 f8       mov    %rdi,%rax</span><br><span class="line">3:   eb 03          jmp    8 &lt;loop+0x8&gt;</span><br><span class="line">5:   48 d1 f8       sar    %rax</span><br><span class="line">8:   48 85 c0       test   %rax,%rax</span><br><span class="line">b:   7f f8          jg     5 &lt;loop+0x5&gt;</span><br><span class="line">d:   f3 c3          repz retq</span><br></pre></td></tr></table></figure>
+</li>
+<li>
+<p>解释</p>
+<ol>
+<li>
+<p>反汇编后的结果右边，汇编指令是反汇编器加的注释</p>
+</li>
+<li>
+<p>注释中的8是目标地址，&lt;loop+0x8&gt;使用符号解释这个地址的具体位置, 二者标识同一个目标。</p>
+</li>
+<li>
+<p>由注释可见, 反汇编中jmp对应的指令, 它的机器码第二个字节为0x03，加上紧邻它的下一条指令的地址0x05，刚好是它跳转到的地址0x08。这恰好符合<a href="#arrow">PC-relative</a>的编码方式。</p>
+</li>
+</ol>
+</li>
+<li>
+<p>指令rep/repz在此处的作用: 可以理解为ret的前缀，避免ret成为条件跳转的目标，提高程序执行效率。</p>
+</li>
+</ol>
+<h1 id="条件改变控制流"><a class="markdownIt-Anchor" href="#条件改变控制流"></a> 条件改变控制流</h1>
+<p>或称基于条件的控制转移（<strong>条件跳转</strong>）</p>
+<h2 id="行为"><a class="markdownIt-Anchor" href="#行为"></a> 行为</h2>
+<p>条件满足时，程序沿着一条执行路径执行，不满足时走另一条路径。</p>
+<h2 id="代码示例"><a class="markdownIt-Anchor" href="#代码示例"></a> 代码示例</h2>
+<p>C代码：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">void</span> <span class="title function_">cond</span><span class="params">(<span class="type">long</span> a, <span class="type">long</span> *p)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">if</span> (p &amp;&amp; a &gt; *p)</span><br><span class="line">        *p = a;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>对应汇编代码：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">cond:</span><br><span class="line">    testq   %rsi, %rsi     //检验%rsi是否为0(对应if p)</span><br><span class="line">    je      .L1            //为0则跳转L1</span><br><span class="line">    cmpq    %rdi, (%rsi)   //%rsi为p, %rdi为a, 实际执行(*p - a)</span><br><span class="line">    jge     .L1            //如果*p &gt;= a, 跳转L1</span><br><span class="line">    movq    %rdi, (%rsi)   //满足if条件, 执行相应指令</span><br><span class="line">.L1:</span><br><span class="line">    rep; ret               //不满足if直接返回，满足if顺序执行完代码后返回</span><br></pre></td></tr></table></figure>
+<p>从示例看出, 条件跳转就是根据运行条件产生的条件码，跳转到执行对应操作的代码块</p>
+<h1 id="条件改变数据流"><a class="markdownIt-Anchor" href="#条件改变数据流"></a> 条件改变数据流</h1>
+<p>或称基于条件的数据传送（<strong>条件传送</strong>）</p>
+<h2 id="行为-2"><a class="markdownIt-Anchor" href="#行为-2"></a> 行为</h2>
+<ol>
+<li>
+<p>先计算一个条件操作的两种结果，然后根据条件是否满足从中选取一个。</p>
+</li>
+<li>
+<p>然后用一条简单的<strong>条件传送指令</strong>实现它。</p>
+</li>
+</ol>
+<h2 id="与改变控制流比较"><a class="markdownIt-Anchor" href="#与改变控制流比较"></a> 与改变控制流比较</h2>
+<h3 id="特点"><a class="markdownIt-Anchor" href="#特点"></a> 特点</h3>
+<ol>
+<li>
+<p>条件传送可避免难以预测的条件跳转带来的开销，但不一定总比条件跳转更快。</p>
+</li>
+<li>
+<p>条件传送只在某些限制情况下能够使用</p>
+</li>
+</ol>
+<h3 id="原因"><a class="markdownIt-Anchor" href="#原因"></a> 原因</h3>
+<ol>
+<li>
+<p>现代处理器通过<em>流水线</em>获得高性能，使用重叠连续指令的步骤。产生条件跳转时，需要对分支条件求值后才决定方向。</p>
+</li>
+<li>
+<p>机器使用<em>分支预测</em>猜测是否执行跳转控制指令，如果预测错误会丢弃所有跳转后的工作，浪费时钟周期，使流水线产生指令空缺。</p>
+</li>
+<li>
+<p>分支预测成功概率不是100%, 而条件传送在该处不产生条件跳转，直接选择数据，因此避免了该处分支方向预测失败的开销。</p>
+</li>
+</ol>
+<h2 id="条件传送指令cmov"><a class="markdownIt-Anchor" href="#条件传送指令cmov"></a> 条件传送指令CMOV</h2>
+<ol>
+<li>书写方式：<code>cmov S, D</code>。</li>
+</ol>
+<blockquote>
+<p>需要根据条件加上相应后缀</p>
+</blockquote>
+<ol start="2">
+<li>根据已有的条件码决定是否将S传送到D；条件成立则传送，不成立则保留D在对应操作数宽度内的原值。</li>
+</ol>
+<blockquote>
+<p>汇编器会根据D的名字自动推断出S的长度，因此对于所有长度的同一操作，指令名称相同</p>
+</blockquote>
+<ol start="3">
+<li>S可以是寄存器或内存，不能是立即数；D只能是寄存器。支持16、32、64位数据，不支持8位数据。</li>
+</ol>
+<h3 id="常见变体"><a class="markdownIt-Anchor" href="#常见变体"></a> 常见变体</h3>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>同义名</th>
+<th>传送条件</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cmove S, D</td>
+<td>cmovz</td>
+<td>ZF</td>
+<td>相等或为0</td>
+</tr>
+<tr>
+<td>cmovne S, D</td>
+<td>cmovnz</td>
+<td>~ZF</td>
+<td>不相等或不为0</td>
+</tr>
+<tr>
+<td>cmovs S, D</td>
+<td>无</td>
+<td>SF</td>
+<td>负数</td>
+</tr>
+<tr>
+<td>cmovns S, D</td>
+<td>无</td>
+<td>~SF</td>
+<td>非负数</td>
+</tr>
+<tr>
+<td>cmovg S, D</td>
+<td>cmovnle</td>
+<td><sub>(SF^OF)&amp;</sub>ZF</td>
+<td>有符号大于</td>
+</tr>
+<tr>
+<td>cmovge S, D</td>
+<td>cmovnl</td>
+<td>~(SF^OF)</td>
+<td>有符号大于等于</td>
+</tr>
+<tr>
+<td>cmovl S, D</td>
+<td>cmovnge</td>
+<td>SF^OF</td>
+<td>有符号小于</td>
+</tr>
+<tr>
+<td>cmovle S, D</td>
+<td>cmovng</td>
+<td>(SF^OF)|ZF</td>
+<td>有符号小于等于</td>
+</tr>
+<tr>
+<td>cmova S, D</td>
+<td>cmovnbe</td>
+<td><sub>CF&amp;</sub>ZF</td>
+<td>无符号大于</td>
+</tr>
+<tr>
+<td>cmovae S, D</td>
+<td>cmovnb</td>
+<td>~CF</td>
+<td>无符号大于等于</td>
+</tr>
+<tr>
+<td>cmovb S, D</td>
+<td>cmovnae</td>
+<td>CF</td>
+<td>无符号小于</td>
+</tr>
+<tr>
+<td>cmovbe S, D</td>
+<td>cmovna</td>
+<td>CF|ZF</td>
+<td>无符号小于等于</td>
+</tr>
+</tbody>
+</table>
+<h3 id="代码示例-2"><a class="markdownIt-Anchor" href="#代码示例-2"></a> 代码示例</h3>
+<p>C语言代码</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="title function_">choose</span><span class="params">(<span class="type">int</span> x, <span class="type">int</span> y)</span>&#123;</span><br><span class="line">    <span class="keyword">return</span> ((x&lt;y) ? <span class="number">10</span> : <span class="number">20</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>汇编代码</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">choose:</span><br><span class="line">    movl  $20, %eax       //准备不满足条件时的结果</span><br><span class="line">    movl  $10, %edx       //准备满足的结果</span><br><span class="line">    cmpl  %esi, %edi      //计算x-y并设置条件码</span><br><span class="line">    cmovl %edx, %eax      //如果x&lt;y，将%edx传送到%eax；否则保留%eax</span><br><span class="line">    ret</span><br></pre></td></tr></table></figure>
+<h2 id="条件传送的限制条件"><a class="markdownIt-Anchor" href="#条件传送的限制条件"></a> 条件传送的限制条件</h2>
+<ol>
+<li>
+<p>由示例可知：条件传送会先计算出两种条件下的结果，再根据条件选取。</p>
+</li>
+<li>
+<p>两种条件下的结果计算，只要其中一个可能产生错误或副作用，就会导致非法行为。</p>
+</li>
+<li>
+<p>示例：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="title function_">cread</span><span class="params">(<span class="type">long</span> *xp)</span>&#123;</span><br><span class="line">   <span class="keyword">return</span> (xp ? *xp : <span class="number">0</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>若xp为一个空指针, 如果使用条件传送，仍然会在计算中让一个寄存器间接引用空指针，可能导致内存错误。</p>
+</li>
+<li>
+<p>另外，如果求出结果需要的大量计算超出了分支预测错误导致的代价，条件跳转的性能好于条件传送。</p>
+</li>
+<li>
+<p>在gcc中，只有两个结果表达式都很容易计算时，才会使用条件传送。</p>
+</li>
+</ol>
+
       
-    </div>
+    </div></div></div>
 
     
     
