@@ -9518,7 +9518,8 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 <p>根据结果改变控制流（更常见）或数据流</p>
 </li>
 </ol>
-<p>本文记录相关内容。</p>
+<p>本文记录相关内容，以及由条件执行产生的循环结构和switch结构。</p>
+<span id="more"></span>
 <h1 id="核心概念"><a class="markdownIt-Anchor" href="#核心概念"></a> 核心概念</h1>
 <h2 id="控制流-选择执行哪条指令"><a class="markdownIt-Anchor" href="#控制流-选择执行哪条指令"></a> 控制流: 选择执行哪条指令</h2>
 <h2 id="数据流-选择指令传送哪个值"><a class="markdownIt-Anchor" href="#数据流-选择指令传送哪个值"></a> 数据流: 选择指令传送哪个值</h2>

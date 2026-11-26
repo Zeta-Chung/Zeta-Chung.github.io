@@ -18,15 +18,15 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"example.com","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":280,"display":"post","padding":18,"offset":24},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":-1,"unescape":false,"preload":true}}</script><script src="/js/config.js" defer></script>
 
-    <meta name="description" content="之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行，具体步骤如下：   测试数据值   根据结果改变控制流（更常见）或数据流   本文记录相关内容。  核心概念  控制流: 选择执行哪条指令  数据流: 选择指令传送哪个值  条件码  定义 CPU中一组一个位的寄存器  作用 描述最近的算术或逻辑操作的属性  条件码的使用方法   根据条件码的某种组合将字节设置为0或1，2">
+    <meta name="description" content="之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行，具体步骤如下：   测试数据值   根据结果改变控制流（更常见）或数据流   本文记录相关内容，以及由条件执行产生的循环结构和switch结构。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="2-4.控制">
 <meta property="og:url" content="http://example.com/2026/11/23/2-4.%E6%8E%A7%E5%88%B6/index.html">
 <meta property="og:site_name" content="ZetaC">
-<meta property="og:description" content="之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行，具体步骤如下：   测试数据值   根据结果改变控制流（更常见）或数据流   本文记录相关内容。  核心概念  控制流: 选择执行哪条指令  数据流: 选择指令传送哪个值  条件码  定义 CPU中一组一个位的寄存器  作用 描述最近的算术或逻辑操作的属性  条件码的使用方法   根据条件码的某种组合将字节设置为0或1，2">
+<meta property="og:description" content="之前的内容只包括顺序执行的指令操作，而程序中某些实现要求有条件地执行，具体步骤如下：   测试数据值   根据结果改变控制流（更常见）或数据流   本文记录相关内容，以及由条件执行产生的循环结构和switch结构。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-11-23T13:23:12.000Z">
-<meta property="article:modified_time" content="2026-11-26T14:11:26.180Z">
+<meta property="article:modified_time" content="2026-11-26T14:27:03.073Z">
 <meta property="article:author" content="ZetaC">
 <meta property="article:tag" content="CSAPP">
 <meta property="article:tag" content="学习笔记">
@@ -238,7 +238,7 @@
         <i class="far fa-calendar-check"></i>
       </span>
       <span class="post-meta-item-text">更新于</span>
-      <time title="修改时间：2026-11-26 22:11:26" itemprop="dateModified" datetime="2026-11-26T22:11:26+08:00">2026-11-26</time>
+      <time title="修改时间：2026-11-26 22:27:03" itemprop="dateModified" datetime="2026-11-26T22:27:03+08:00">2026-11-26</time>
     </span>
 
   
@@ -259,7 +259,8 @@
 <p>根据结果改变控制流（更常见）或数据流</p>
 </li>
 </ol>
-<p>本文记录相关内容。</p>
+<p>本文记录相关内容，以及由条件执行产生的循环结构和switch结构。</p>
+<span id="more"></span>
 <h1 id="核心概念"><a class="markdownIt-Anchor" href="#核心概念"></a> 核心概念</h1>
 <h2 id="控制流-选择执行哪条指令"><a class="markdownIt-Anchor" href="#控制流-选择执行哪条指令"></a> 控制流: 选择执行哪条指令</h2>
 <h2 id="数据流-选择指令传送哪个值"><a class="markdownIt-Anchor" href="#数据流-选择指令传送哪个值"></a> 数据流: 选择指令传送哪个值</h2>
