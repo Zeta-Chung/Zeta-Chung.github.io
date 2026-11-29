@@ -10011,6 +10011,97 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 <p>在gcc中，只有两个结果表达式都很容易计算时，才会使用条件传送。</p>
 </li>
 </ol>
+<h1 id="循环"><a class="markdownIt-Anchor" href="#循环"></a> 循环</h1>
+<p>在汇编中，将条件测试和跳转组合起来实现循环</p>
+<h2 id="do-while循环"><a class="markdownIt-Anchor" href="#do-while循环"></a> do-while循环</h2>
+<h3 id="c语言形式"><a class="markdownIt-Anchor" href="#c语言形式"></a> C语言形式</h3>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">do</span>&#123;</span><br><span class="line">    body-statement</span><br><span class="line">&#125;<span class="keyword">while</span>(test-expr)</span><br></pre></td></tr></table></figure>
+<p>效果是执行body-statement, 然后对test-expr求值，如果满足则继续执行body-statement, 否则继续执行后面的代码</p>
+<h3 id="汇编执行的逻辑以伪代码表示"><a class="markdownIt-Anchor" href="#汇编执行的逻辑以伪代码表示"></a> 汇编执行的逻辑（以伪代码表示）</h3>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">loop:</span><br><span class="line">    body-statement</span><br><span class="line">    t = test-expr</span><br><span class="line">    <span class="keyword">if</span>(t)</span><br><span class="line">        <span class="keyword">goto</span> loop</span><br></pre></td></tr></table></figure>
+<p>可见使用条件跳转指令是执行循环的关键指令</p>
+<h2 id="while循环"><a class="markdownIt-Anchor" href="#while循环"></a> while循环</h2>
+<h3 id="c语言形式-2"><a class="markdownIt-Anchor" href="#c语言形式-2"></a> C语言形式</h3>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">while</span>(test-expr)&#123;</span><br><span class="line">    body-statement</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>效果是<strong>先判断</strong>test-expr, 再决定是否执行body-statement,执行后需要再判断，不执行则继续执行后面的代码。</p>
+<h3 id="翻译成汇编的逻辑"><a class="markdownIt-Anchor" href="#翻译成汇编的逻辑"></a> 翻译成汇编的逻辑</h3>
+<p>gcc执行while循环有两种翻译方法，循环结构相同，但执行初始测试的方法不同</p>
+<h4 id="跳转到中间jump-to-middle"><a class="markdownIt-Anchor" href="#跳转到中间jump-to-middle"></a> 跳转到中间(jump to middle)</h4>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">goto</span> test;</span><br><span class="line"></span><br><span class="line">loop: </span><br><span class="line">    body statement</span><br><span class="line">test</span><br><span class="line">    t = test-expr;</span><br><span class="line">    <span class="keyword">if</span>(t)</span><br><span class="line">        <span class="keyword">goto</span> loop;</span><br></pre></td></tr></table></figure>
+<ol>
+<li>
+<p>测试放在循环结尾处，在测试失败时直接顺序执行后面的代码</p>
+</li>
+<li>
+<p>测试成功跳转到中间的循环体，循环体结束后即可再次进行测试</p>
+</li>
+</ol>
+<h4 id="guarded-do"><a class="markdownIt-Anchor" href="#guarded-do"></a> guarded-do</h4>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">t = test-expr</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span>(!t)</span><br><span class="line">    <span class="keyword">goto</span> done;</span><br><span class="line"></span><br><span class="line">loop:</span><br><span class="line">    body-statement</span><br><span class="line">    t = test-expr;</span><br><span class="line">    <span class="keyword">if</span>(t)</span><br><span class="line">        <span class="keyword">goto</span> loop;</span><br><span class="line"></span><br><span class="line">done:</span><br></pre></td></tr></table></figure>
+<ol>
+<li>
+<p>用条件分支, 如果初始条件不成立就跳过循环。</p>
+</li>
+<li>
+<p>循环变成了do-while循环的结构，在开始时额外加一次检验以保证顺序</p>
+</li>
+</ol>
+<h2 id="for循环"><a class="markdownIt-Anchor" href="#for循环"></a> for循环</h2>
+<h3 id="c语言形式-3"><a class="markdownIt-Anchor" href="#c语言形式-3"></a> C语言形式</h3>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="keyword">for</span>(init-expr; test-expr; update-expr)&#123;</span><br><span class="line">    body-statement;</span><br><span class="line">&#125; </span><br></pre></td></tr></table></figure>
+<p>for循环可直接翻译为while循环的形式，即</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line">t = init-expr;</span><br><span class="line"><span class="keyword">while</span>(test-expr)&#123;</span><br><span class="line">    body-statement;</span><br><span class="line">    update-expr;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<h3 id="翻译成汇编的逻辑-2"><a class="markdownIt-Anchor" href="#翻译成汇编的逻辑-2"></a> 翻译成汇编的逻辑</h3>
+<p>根据不同的编译器优化等级，用while的两种翻译逻辑进行。</p>
+<h1 id="switch语句"><a class="markdownIt-Anchor" href="#switch语句"></a> switch语句</h1>
+<p>switch(开关)语句可以根据一个<strong>整数索引值</strong>进行<strong>多重分支</strong>（multiway branching)。</p>
+<h2 id="实现方法跳转表"><a class="markdownIt-Anchor" href="#实现方法跳转表"></a> 实现方法:跳转表</h2>
+<ol>
+<li>
+<p>跳转表是一个<strong>数组</strong>，表项i是一个<strong>代码段的地址</strong>，这个代码段实现当开关<strong>索引值等于i</strong>时程序应该采取的动作。</p>
+</li>
+<li>
+<p>程序代码用开关索引值来执行一个跳转表内的数组引用，确定跳转指令的目标。</p>
+</li>
+<li>
+<p>跳转表的优点是执行开关语句的时间与开关情况的数量无关。GCC根据开关情况的数量和开关情况值的稀疏程度来翻译开关语句。</p>
+</li>
+<li>
+<p>当开关情况数量比较多（例如4个以上），并且值的范围跨度比较小时，就会使用跳转表。</p>
+</li>
+</ol>
+<h2 id="实现示例"><a class="markdownIt-Anchor" href="#实现示例"></a> 实现示例</h2>
+<h3 id="c原代码"><a class="markdownIt-Anchor" href="#c原代码"></a> C原代码</h3>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">void</span> <span class="title function_">switch_eg</span><span class="params">(<span class="type">long</span> x, <span class="type">long</span> n, <span class="type">long</span> *dest)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">long</span> val = x;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">switch</span> (n) &#123;</span><br><span class="line">    <span class="keyword">case</span> <span class="number">100</span>:</span><br><span class="line">        val *= <span class="number">13</span>;</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">case</span> <span class="number">102</span>:</span><br><span class="line">        val += <span class="number">10</span>;</span><br><span class="line">        <span class="comment">/* Fall through */</span></span><br><span class="line">    <span class="keyword">case</span> <span class="number">103</span>:</span><br><span class="line">        val += <span class="number">11</span>;</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">case</span> <span class="number">104</span>:</span><br><span class="line">    <span class="keyword">case</span> <span class="number">106</span>:</span><br><span class="line">        val *= val;</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">default</span>:</span><br><span class="line">        val = <span class="number">0</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    *dest = val;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<h3 id="翻译到扩展的c语言"><a class="markdownIt-Anchor" href="#翻译到扩展的c语言"></a> 翻译到扩展的C语言</h3>
+<p><code>&amp;&amp;标号</code>创建一个指向<strong>代码位置</strong>的指针，<code>goto *表达式</code>跳转到表达式给出的地址。</p>
+<figure class="highlight c"><table><tr><td class="code"><pre><span class="line"><span class="type">void</span> <span class="title function_">switch_eg_impl</span><span class="params">(<span class="type">long</span> x, <span class="type">long</span> n, <span class="type">long</span> *dest)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="comment">/* Table of code pointers */</span></span><br><span class="line">    <span class="type">static</span> <span class="type">void</span> *jt[<span class="number">7</span>] = &#123;</span><br><span class="line">        &amp;&amp;loc_A, &amp;&amp;loc_def, &amp;&amp;loc_B,</span><br><span class="line">        &amp;&amp;loc_C, &amp;&amp;loc_D, &amp;&amp;loc_def,</span><br><span class="line">        &amp;&amp;loc_D</span><br><span class="line">    &#125;;</span><br><span class="line"></span><br><span class="line">    <span class="type">unsigned</span> <span class="type">long</span> index = n - <span class="number">100</span>;</span><br><span class="line">    <span class="type">long</span> val;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (index &gt; <span class="number">6</span>)</span><br><span class="line">        <span class="keyword">goto</span> loc_def;</span><br><span class="line"></span><br><span class="line">    <span class="comment">/* Multiway branch */</span></span><br><span class="line">    <span class="keyword">goto</span> *jt[index];</span><br><span class="line"></span><br><span class="line">loc_A:                      <span class="comment">/* Case 100 */</span></span><br><span class="line">    val = x * <span class="number">13</span>;</span><br><span class="line">    <span class="keyword">goto</span> done;</span><br><span class="line"></span><br><span class="line">loc_B:                      <span class="comment">/* Case 102 */</span></span><br><span class="line">    x = x + <span class="number">10</span>;</span><br><span class="line">    <span class="comment">/* Fall through */</span></span><br><span class="line">loc_C:                      <span class="comment">/* Case 103 */</span></span><br><span class="line">    val = x + <span class="number">11</span>;</span><br><span class="line">    <span class="keyword">goto</span> done;</span><br><span class="line"></span><br><span class="line">loc_D:                      <span class="comment">/* Cases 104, 106 */</span></span><br><span class="line">    val = x * x;</span><br><span class="line">    <span class="keyword">goto</span> done;</span><br><span class="line"></span><br><span class="line">loc_def:                    <span class="comment">/* Default */</span></span><br><span class="line">    val = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">done:</span><br><span class="line">    *dest = val;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ol>
+<li>
+<p>扩展代码将跳转表声明为一个有7个元素的数组，每个元素都是一个指向代码位置的指针。</p>
+</li>
+<li>
+<p>跳转表对<strong>重复情况</strong>的处理就是简单地对表项4和6用<strong>同样的代码标号</strong>(loc_D)</p>
+</li>
+<li>
+<p>对于<strong>缺失情况</strong>的处理就是对表项1和5使用<strong>默认情况的标号</strong>(loc_def)</p>
+</li>
+</ol>
+<h3 id="汇编代码"><a class="markdownIt-Anchor" href="#汇编代码"></a> 汇编代码</h3>
+<h4 id="跳转表声明"><a class="markdownIt-Anchor" href="#跳转表声明"></a> 跳转表声明</h4>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">    .section .rodata</span><br><span class="line">    .align 8</span><br><span class="line">.L4:</span><br><span class="line">    .quad .L3                  # Case 100: loc_A</span><br><span class="line">    .quad .L8                  # Case 101: loc_def</span><br><span class="line">    .quad .L5                  # Case 102: loc_B</span><br><span class="line">    .quad .L6                  # Case 103: loc_C</span><br><span class="line">    .quad .L7                  # Case 104: loc_D</span><br><span class="line">    .quad .L8                  # Case 105: loc_def</span><br><span class="line">    .quad .L7                  # Case 106: loc_D</span><br><span class="line"></span><br><span class="line">    .text</span><br></pre></td></tr></table></figure>
+<p>在叫做**“.rodata”**（只读数据，Read-Only Data）**的目标代码文件的段中，应该有一组7个 <strong>四字</strong>（8个字节），每个字的值都是与指定的汇编代码标号（例如.L3）相关联的指令地址。</p>
+<h4 id="代码块"><a class="markdownIt-Anchor" href="#代码块"></a> 代码块</h4>
+<p>x在%rdi，n在%rsi，dest在%rdx中。</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">switch_eg:</span><br><span class="line">    subq    $100, %rsi           # Compute index = n - 100</span><br><span class="line">    cmpq    $6, %rsi             # Compare index:6</span><br><span class="line">    ja      .L8                 # If &gt;, goto loc_def</span><br><span class="line">    jmp     *.L4(,%rsi,8)       # Goto *jt[index]</span><br><span class="line">.L3:                            # loc_A: Case 100</span><br><span class="line">    leaq    (%rdi,%rdi,2), %rax  # 3*x</span><br><span class="line">    leaq    (%rdi,%rax,4), %rdi  # val = 13*x</span><br><span class="line">    jmp     .L2                 # Goto done</span><br><span class="line">.L5:                            # loc_B: Case 102</span><br><span class="line">    addq    $10, %rdi           # x = x + 10</span><br><span class="line">.L6:                            # loc_C: Case 103</span><br><span class="line">    addq    $11, %rdi           # val = x + 11</span><br><span class="line">    jmp     .L2                 # Goto done</span><br><span class="line">.L7:                            # loc_D: Cases 104, 106</span><br><span class="line">    imulq   %rdi, %rdi          # val = x * x</span><br><span class="line">    jmp     .L2                 # Goto done</span><br><span class="line">.L8:                            # loc_def: Default</span><br><span class="line">    movl    $0, %edi            # val = 0</span><br><span class="line">.L2:                            # done</span><br><span class="line">    movq    %rdi, (%rdx)        # *dest = val</span><br><span class="line">    ret</span><br></pre></td></tr></table></figure>
+<ol>
+<li>
+<p>汇编代码块简单计算了寄存器％rdi的值，随后跳转到函数结尾处由标号.L2指示的位置。</p>
+</li>
+<li>
+<p>只有情况标号102的代码不是这种模式，正好说明在原始C代码中情况102结束后会继续执行情况103。</p>
+</li>
+</ol>
 ]]></content>
       <tags>
         <tag>学习笔记</tag>
