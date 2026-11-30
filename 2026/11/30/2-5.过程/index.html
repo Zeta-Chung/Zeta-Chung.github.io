@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#059669"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#059669">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"example.com","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":280,"display":"post","padding":18,"offset":24},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.xml","localsearch":{"enable":true,"top_n_per_article":-1,"unescape":false,"preload":true}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="x86-64对过程这种抽象的机器实现，包括过程的定义，以及使用寄存器和栈来实现过程。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="2-5.过程">
+<meta property="og:url" content="http://example.com/2026/11/30/2-5.%E8%BF%87%E7%A8%8B/index.html">
+<meta property="og:site_name" content="ZetaC">
+<meta property="og:description" content="x86-64对过程这种抽象的机器实现，包括过程的定义，以及使用寄存器和栈来实现过程。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-11-30T12:28:47.000Z">
+<meta property="article:modified_time" content="2026-11-30T14:40:29.296Z">
+<meta property="article:author" content="ZetaC">
+<meta property="article:tag" content="CSAPP">
+<meta property="article:tag" content="学习笔记">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="http://example.com/2026/11/30/2-5.%E8%BF%87%E7%A8%8B/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"http://example.com/2026/11/30/2-5.%E8%BF%87%E7%A8%8B/","path":"2026/11/30/2-5.过程/","title":"2-5.过程"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>2-5.过程 | ZetaC</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<!-- source/_data/head.njk -->
+<script>
+(() => {
+  if (location.pathname !== '/') return;
+  try {
+    const seen = sessionStorage.getItem('zetac-notifications-seen');
+    const replay = sessionStorage.getItem('zetac-notifications-replay');
+    sessionStorage.setItem('zetac-notifications-seen', '1');
+    sessionStorage.removeItem('zetac-notifications-replay');
+    if (!seen || replay === '1') {
+      document.documentElement.classList.add('notifications-pop-in');
+      document.addEventListener('DOMContentLoaded', () => {
+        const cards = [...document.querySelectorAll('.main-inner.index .post-block')];
+        let lastDelay = 0;
+        cards.forEach(card => {
+          const delay = parseFloat(card.style.getPropertyValue('--notification-delay')) || 0;
+          lastDelay = Math.max(lastDelay, delay);
+          window.setTimeout(() => card.classList.add('notification-shown'), delay);
+        });
+        window.setTimeout(() => {
+          document.documentElement.classList.remove('notifications-pop-in');
+          cards.forEach(card => card.classList.remove('notification-shown'));
+        }, lastDelay + 100);
+      }, { once: true });
+    }
+  } catch (_) {
+    // With storage unavailable, retain the ordinary immediately visible homepage.
+  }
+})();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.17.0/dist/katex.min.css" integrity="sha384-vlBdW0r3AcZO/HboRPznQNowvexd3fY8qHOWkBi5q7KGgqJ+F48+DceybYmrVbmB" crossorigin="anonymous">
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+<div class="desktop-copyright">&copy; 2026 ZetaC</div>
+    </div>
+  </footer>
+<main class="main win95-window"><div class="window-titlebar"><span class="window-document-icon" aria-hidden="true"></span><span class="window-caption-title">2-5.过程</span><div class="window-caption-controls"><button class="window-caption-control window-caption-minimize" type="button" disabled aria-label="最小化（暂未启用）" title="最小化（暂未启用）"></button><button class="window-caption-control window-caption-maximize" type="button" aria-label="最大化窗口" title="最大化窗口" aria-pressed="false"></button><a class="window-caption-control window-caption-close" href="/" aria-label="关闭窗口，返回首页" title="关闭窗口，返回首页"></a></div></div>
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">ZetaC</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E6%80%BB%E8%A7%88"><span class="nav-number">1.</span> <span class="nav-text"> 总览</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9A%E4%B9%89"><span class="nav-number">1.1.</span> <span class="nav-text"> 定义</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9E%E7%8E%B0%E6%9C%BA%E5%88%B6"><span class="nav-number">1.2.</span> <span class="nav-text"> 实现机制</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E6%A0%88"><span class="nav-number">2.</span> <span class="nav-text"> 运行时栈</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%A1%8C%E4%B8%BA"><span class="nav-number">2.1.</span> <span class="nav-text"> 行为</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%A0%88%E5%B8%A7"><span class="nav-number">2.2.</span> <span class="nav-text"> 栈帧</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%98%AF%E4%BB%80%E4%B9%88"><span class="nav-number">2.2.1.</span> <span class="nav-text"> 是什么</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%81%9A%E4%BB%80%E4%B9%88"><span class="nav-number">2.2.2.</span> <span class="nav-text"> 做什么</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%A0%88%E4%B8%8A%E7%9A%84%E5%B1%80%E9%83%A8%E5%AD%98%E5%82%A8"><span class="nav-number">2.3.</span> <span class="nav-text"> 栈上的局部存储</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8%E6%83%85%E6%99%AF"><span class="nav-number">2.3.1.</span> <span class="nav-text"> 使用情景</span></a></li></ol></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%BD%AC%E7%A7%BB%E6%8E%A7%E5%88%B6"><span class="nav-number">3.</span> <span class="nav-text"> 转移控制</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#call%E6%8C%87%E4%BB%A4"><span class="nav-number">3.1.</span> <span class="nav-text"> call指令</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#ret%E6%8C%87%E4%BB%A4"><span class="nav-number">3.2.</span> <span class="nav-text"> ret指令</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E4%BC%A0%E9%80%81"><span class="nav-number">4.</span> <span class="nav-text"> 数据传送</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="http://example.com/2026/11/30/2-5.%E8%BF%87%E7%A8%8B/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/my-avatar.png">
+      <meta itemprop="name" content="ZetaC">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="ZetaC">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="2-5.过程 | ZetaC">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          2-5.过程
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+<span class="post-meta-item post-sequence">第25篇</span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-11-30 20:28:47 / 修改时间：22:40:29" itemprop="dateCreated datePublished" datetime="2026-11-30T20:28:47+08:00">2026-11-30</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>x86-64对过程这种抽象的机器实现，包括过程的定义，以及使用寄存器和栈来实现过程。</p>
+<span id="more"></span>
+<h1 id="总览"><a class="markdownIt-Anchor" href="#总览"></a> 总览</h1>
+<h2 id="定义"><a class="markdownIt-Anchor" href="#定义"></a> 定义</h2>
+<ol>
+<li>
+<p>过程是软件中一种重要的<strong>抽象</strong>，提供一种<strong>封装代码</strong>的方式，用一组指定的参数和一个可视性的返回值实现某种功能。</p>
+</li>
+<li>
+<p>函数(function), 方法(method), 子例程(subroutine), 处理函数(handler)等都是过程。</p>
+</li>
+</ol>
+<h2 id="实现机制"><a class="markdownIt-Anchor" href="#实现机制"></a> 实现机制</h2>
+<p>假设过程P调用过程Q, Q完成后返回到P:</p>
+<ol>
+<li>
+<p><strong>转移控制</strong>: 在进入过程Q的时候，<strong>程序计数器</strong>必须被设置为<strong>Q的代码的起始地址</strong>，然后在返回时，要把程序计数器设置为<strong>P中调用Q后面那条指令的地址</strong>。</p>
+</li>
+<li>
+<p><strong>数据传送</strong>: P向Q提供一个或多个参数，Q必须向P返回一个值。</p>
+</li>
+<li>
+<p><strong>分配和释放内存</strong>: 在开始时，Q可能需要为局部变量分配空间，而在返回前，又必须释放这些存储空间。</p>
+</li>
+</ol>
+<blockquote>
+<p>过程的机器级支持需要包括一个或多个以上机制</p>
+</blockquote>
+<h1 id="运行时栈"><a class="markdownIt-Anchor" href="#运行时栈"></a> 运行时栈</h1>
+<h2 id="行为"><a class="markdownIt-Anchor" href="#行为"></a> 行为</h2>
+<ol>
+<li>
+<p>程序用<strong>栈</strong>和<strong>程序寄存器</strong>存放着传递控制和数据、分配内存需要的信息。</p>
+</li>
+<li>
+<p>当P调用Q时, P的控制和数据信息会添加到栈顶, 当Q返回P时这些信息会被释放。</p>
+</li>
+<li>
+<p>汇编实现方法见<a href="2026/11/12/2-2.%E8%AE%BF%E9%97%AE%E4%BF%A1%E6%81%AF/#L123">前文</a></p>
+</li>
+</ol>
+<h2 id="栈帧"><a class="markdownIt-Anchor" href="#栈帧"></a> 栈帧</h2>
+<h3 id="是什么"><a class="markdownIt-Anchor" href="#是什么"></a> 是什么</h3>
+<p>栈帧是一次过程调用期间按需使用的一段栈空间，可存放局部变量、需要保存的寄存器值等。被调用过程可以在进入后分配自己的栈空间，并在返回前释放；调用者也可能在调用前把额外参数放到栈上。</p>
+<h3 id="做什么"><a class="markdownIt-Anchor" href="#做什么"></a> 做什么</h3>
+<p>例如，当P调用Q时:</p>
+<ol>
+<li>
+<p>CPU执行P中的<code>call</code>时，把紧随<code>call</code>之后的指令地址作为返回地址压栈，指明Q返回后从哪里继续执行。</p>
+</li>
+<li>
+<p>按需保存调用后还要使用的寄存器值，以及Q执行期间需要放在栈上的局部数据。</p>
+</li>
+<li>
+<p>传递参数：前6个整数或指针参数可通过寄存器传递；更多参数由P在<code>call</code>前放到栈上，Q进入后从栈中取得。</p>
+</li>
+</ol>
+<blockquote>
+<p>如果所有的局部变量都能保存在寄存器中，且函数不调用其他任何函数, 则可以省略栈帧，只用寄存器处理</p>
+</blockquote>
+<ol start="4">
+<li>大部分过程的栈帧都是定长的，除了有些过程需要变长的帧。</li>
+</ol>
+<h2 id="栈上的局部存储"><a class="markdownIt-Anchor" href="#栈上的局部存储"></a> 栈上的局部存储</h2>
+<h3 id="使用情景"><a class="markdownIt-Anchor" href="#使用情景"></a> 使用情景</h3>
+<ol>
+<li>
+<p>寄存器不足存放所有本地数据</p>
+</li>
+<li>
+<p>被调用过程对一个局部变量使用运算符&amp;, 此时必须能够为它产生一个地址</p>
+</li>
+<li>
+<p>被调用过程的某些局部变量是<strong>数组或结构</strong>，因此必须能够通过<strong>数组或结构</strong>引用被访问到。</p>
+</li>
+</ol>
+<h1 id="转移控制"><a class="markdownIt-Anchor" href="#转移控制"></a> 转移控制</h1>
+<h2 id="call指令"><a class="markdownIt-Anchor" href="#call指令"></a> call指令</h2>
+<p>|指令|描述|<br />
+|call Label|从汇编代码中的Label对应的地址处开始过程调用(直接调用)|<br />
+|call *Operand|从寄存器或内存操作数取得目标地址，再开始过程调用(间接调用)|</p>
+<ol>
+<li>
+<p>作用：开始调用过程，并指明<strong>被调用过程</strong>的起始地址</p>
+</li>
+<li>
+<p>行为：CPU先使%rsp减8，再把紧随<code>call</code>之后的指令地址存入新栈顶，最后把PC设置为被调用过程的起始地址。</p>
+</li>
+</ol>
+<blockquote>
+<p>PC对应的寄存器是%rip, 此时栈顶%rsp指向返回地址。</p>
+</blockquote>
+<ol start="3">
+<li>通过把返回地址压栈的机制，可以使被调用的过程返回到程序中正确的位置, 并且调用/返回机制刚好与栈后进先出的机制相符。</li>
+</ol>
+<h2 id="ret指令"><a class="markdownIt-Anchor" href="#ret指令"></a> ret指令</h2>
+<ol>
+<li>
+<p>书写方法: <code>ret</code></p>
+</li>
+<li>
+<p>作用: 声明从过程调用中返回。</p>
+</li>
+<li>
+<p>行为：被调用过程先恢复自己使用的栈空间，使%rsp指向返回地址；<code>ret</code>从栈顶取出该地址，使%rsp加8，并从该地址继续执行。</p>
+</li>
+</ol>
+<h1 id="数据传送"><a class="markdownIt-Anchor" href="#数据传送"></a> 数据传送</h1>
+<p>在x86-64中，调用者P在执行<code>call</code>前把前6个<strong>整数或指针</strong>参数依次放入下列寄存器；被调用者Q进入后从相同位置读取。参数类型决定使用寄存器的哪一部分，指针使用64位寄存器。</p>
+<table>
+<thead>
+<tr>
+<th>操作数大小</th>
+<th>第一个参数</th>
+<th>第二个参数</th>
+<th>第三个参数</th>
+<th>第四个参数</th>
+<th>第五个参数</th>
+<th>第六个参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64位</td>
+<td>%rdi</td>
+<td>%rsi</td>
+<td>%rdx</td>
+<td>%rcx</td>
+<td>%r8</td>
+<td>%r9</td>
+</tr>
+<tr>
+<td>32位</td>
+<td>%edi</td>
+<td>%esi</td>
+<td>%edx</td>
+<td>%ecx</td>
+<td>%r8d</td>
+<td>%r9d</td>
+</tr>
+<tr>
+<td>16位</td>
+<td>%di</td>
+<td>%si</td>
+<td>%dx</td>
+<td>%cx</td>
+<td>%r8w</td>
+<td>%r9w</td>
+</tr>
+<tr>
+<td>8位</td>
+<td>%dil</td>
+<td>%sil</td>
+<td>%dl</td>
+<td>%cl</td>
+<td>%r8b</td>
+<td>%r9b</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>第7个及以后的整数或指针参数由调用者在<code>call</code>前放到栈上, 且保持8字节对齐。</li>
+</ol>
+<blockquote>
+<p>第7个参数离栈顶最近，随后的参数地址依次增大。Q刚进入、尚未调整%rsp时，8(%rsp)是第7个参数，16(%rsp)是第8个参数</p>
+</blockquote>
+<ol start="2">
+<li>
+<p>整数或指针返回值通常放在%rax中；返回类型较窄时使用相应的低位部分，例如<code>int</code>结果使用%eax。</p>
+</li>
+<li>
+<p>参数的顺序就是函数声明中的顺序。例如function(int a, long b, char c), a存储在%edi中, b存储在%rsi中, c存储在%dl中</p>
+</li>
+</ol>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags"><a href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" rel="tag"># 学习笔记</a>
+<a href="/tags/CSAPP/" rel="tag"># CSAPP</a></div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/23/2-4.%E6%8E%A7%E5%88%B6/" rel="prev" title="2-4.控制">
+                  <i class="fa fa-angle-left"></i> 2-4.控制
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+  <a href="https://github.com/Zeta-Chung" class="github-corner" title="在 GitHub 上关注我" aria-label="在 GitHub 上关注我" rel="noopener" target="_blank"><svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<!-- 全站底部导航：沿用 NexT 菜单配置和搜索弹窗。 -->
+<nav class="win95-taskbar" aria-label="全站导航">
+  <ul class="taskbar-menu">
+      <li class="taskbar-item taskbar-item-home">
+        <a class="taskbar-link" href="/" aria-label="ZetaC · 首页">
+          <img class="taskbar-avatar" src="/images/my-avatar.png" alt="" width="24" height="24">
+          <span>ZetaC</span>
+        </a>
+      </li>
+      <li class="taskbar-item taskbar-item-about">
+        <a class="taskbar-link" href="/about/">
+          <i class="fa fa-user fa-fw" aria-hidden="true"></i>
+          <span>关于</span>
+        </a>
+      </li>
+      <li class="taskbar-item taskbar-item-tags">
+        <a class="taskbar-link" href="/tags/">
+          <i class="fa fa-tags fa-fw" aria-hidden="true"></i>
+          <span>分类</span>
+        </a>
+      </li>
+      <li class="taskbar-item taskbar-item-archives">
+        <a class="taskbar-link" href="/archives/">
+          <i class="fa fa-archive fa-fw" aria-hidden="true"></i>
+          <span>归档</span>
+        </a>
+      </li>
+      <li class="taskbar-item taskbar-item-search">
+        <button class="taskbar-link popup-trigger" type="button" aria-label="搜索全站">
+          <i class="fa fa-search fa-fw" aria-hidden="true"></i>
+          <span>搜索</span>
+        </button>
+      </li>
+  </ul>
+</nav>
+
+<!-- 直接识别 mermaid 代码块并渲染（绕过 NexT page:loaded 事件时序问题） -->
+<script>
+(function() {
+  function initMermaid() {
+    var codeBlocks = document.querySelectorAll('pre > code.mermaid');
+    if (codeBlocks.length === 0) return;
+    codeBlocks.forEach(function(el) {
+      var div = document.createElement('div');
+      div.className = 'mermaid';
+      div.textContent = el.textContent;
+      el.parentNode.parentNode.replaceChild(div, el.parentNode);
+    });
+    if (typeof mermaid !== 'undefined') {
+      mermaid.run({ nodes: document.querySelectorAll('div.mermaid') });
+      return;
+    }
+    var cfg = document.querySelector('.next-config[data-name="mermaid"]');
+    if (!cfg) return;
+    try {
+      var config = JSON.parse(cfg.textContent);
+      if (config.enable && config.js && config.js.url) {
+        var s = document.createElement('script');
+        s.src = config.js.url;
+        s.integrity = config.js.integrity || '';
+        s.crossOrigin = 'anonymous';
+        s.onload = function() {
+          mermaid.initialize({
+            theme: (config.theme || {}).light || 'default',
+            flowchart: { curve: 'linear' },
+            sequence: { actorMargin: 50 }
+          });
+          mermaid.run({ nodes: document.querySelectorAll('div.mermaid') });
+        };
+        document.head.appendChild(s);
+      }
+    } catch(e) { console.error('Mermaid init error:', e); }
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(initMermaid, 100);
+  } else {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(initMermaid, 100); });
+  }
+})();
+</script>
+<!-- 目录点击不产生历史记录（capture phase + 异常保护） -->
+<script>
+document.addEventListener('click', function(e) {
+  try {
+    var link = e.target.closest('.post-toc .nav-link');
+    if (link) {
+      var href = link.getAttribute('href');
+      if (href && href.startsWith('#')) {
+        var id = decodeURIComponent(href.slice(1));
+        var target = document.getElementById(id);
+        if (target) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!window.scrollWindowTarget?.(target, 'start')) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+  } catch(err) { console.error('TOC:', err); }
+}, true);
+</script>
+
+<!-- 文章内关键字搜索 -->
+<style>
+#articleSearchWrap { display: none; position: sticky; top: 0; z-index: 100; background: var(--card-bg-color, #f7fdf9); padding: 10px 16px; border-bottom: 2px solid var(--theme-color, #059669); align-items: center; gap: 8px; }
+#articleSearchWrap.show { display: flex; }
+#articleSearchWrap input { flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 6px 10px; font-size: 14px; outline: none; }
+#articleSearchWrap input:focus { border-color: var(--theme-color, #059669); }
+#articleSearchWrap .count { font-size: 12px; color: #888; white-space: nowrap; min-width: 50px; text-align: center; }
+#articleSearchWrap button { background: none; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; padding: 4px 8px; font-size: 13px; line-height: 1; }
+#articleSearchWrap button:hover { background: #eee; }
+#articleSearchBtn { position: fixed; right: 20px; bottom: 80px; z-index: 99; width: 36px; height: 36px; border-radius: 50%; background: var(--theme-color, #059669); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0.7; transition: opacity .2s; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+#articleSearchBtn:hover { opacity: 1; }
+mark.ah-match { background: #ffeb3b; color: inherit; padding: 0 1px; border-radius: 1px; }
+mark.ah-current { background: #ff9800; color: #fff; }
+</style>
+
+<div id="articleSearchWrap">
+  <input type="text" id="articleSearchInput" placeholder="搜索本文内容…" autofocus>
+  <span class="count" id="articleSearchCount"></span>
+  <button id="articleSearchPrev" title="上一个">▲</button>
+  <button id="articleSearchNext" title="下一个">▼</button>
+  <button id="articleSearchClose" title="关闭">✕</button>
+</div>
+
+<button id="articleSearchBtn" title="搜索本文" style="display:none;">
+  <span class="article-search-icon" aria-hidden="true"></span>
+</button>
+
+<script>
+(function() {
+  var postBody = document.querySelector('.post-body');
+  if (!postBody) return;
+
+  var wrap = document.getElementById('articleSearchWrap');
+  var input = document.getElementById('articleSearchInput');
+  var count = document.getElementById('articleSearchCount');
+  var btn = document.getElementById('articleSearchBtn');
+  var matches = [], currentIdx = 0;
+
+  function clearHighlights() {
+    matches.forEach(function(m) {
+      var parent = m.parentNode;
+      if (parent) {
+        parent.replaceChild(document.createTextNode(m.textContent), m);
+        parent.normalize();
+      }
+    });
+    matches = [];
+    currentIdx = 0;
+    count.textContent = '';
+  }
+
+  function search(keyword) {
+    clearHighlights();
+    if (!keyword) return;
+    var nodes = [];
+    var walker = document.createTreeWalker(postBody, 4, null, false);
+    var n;
+    while (n = walker.nextNode()) {
+      var idx = n.textContent.toLowerCase().indexOf(keyword.toLowerCase());
+      if (idx !== -1) nodes.push(n);
+    }
+    if (nodes.length === 0) { count.textContent = '无结果'; return; }
+    nodes.forEach(function(node) {
+      var text = node.textContent;
+      var lower = text.toLowerCase();
+      var kw = keyword.toLowerCase();
+      var frag = document.createDocumentFragment();
+      var lastIdx = 0;
+      var idx;
+      while ((idx = lower.indexOf(kw, lastIdx)) !== -1) {
+        if (idx > lastIdx) frag.appendChild(document.createTextNode(text.slice(lastIdx, idx)));
+        var mark = document.createElement('mark');
+        mark.className = 'ah-match';
+        mark.textContent = text.slice(idx, idx + kw.length);
+        frag.appendChild(mark);
+        matches.push(mark);
+        lastIdx = idx + kw.length;
+      }
+      if (lastIdx < text.length) frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    currentIdx = 0;
+    if (matches.length) {
+      matches[0].className = 'ah-current';
+      if (!window.scrollWindowTarget?.(matches[0], 'center')) matches[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    count.textContent = '1/' + matches.length;
+  }
+
+  function goTo(idx) {
+    if (!matches.length) return;
+    if (matches[currentIdx]) matches[currentIdx].className = 'ah-match';
+    currentIdx = (idx + matches.length) % matches.length;
+    matches[currentIdx].className = 'ah-current';
+    if (!window.scrollWindowTarget?.(matches[currentIdx], 'center')) matches[currentIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    count.textContent = (currentIdx + 1) + '/' + matches.length;
+  }
+
+  // Show search button only on article pages (has .post-body)
+  btn.style.display = '';
+  btn.addEventListener('click', function() {
+    wrap.classList.add('show');
+    input.focus();
+    input.select();
+  });
+
+  document.getElementById('articleSearchClose').addEventListener('click', function() {
+    clearHighlights();
+    wrap.classList.remove('show');
+    input.value = '';
+  });
+
+  document.getElementById('articleSearchNext').addEventListener('click', function() { goTo(currentIdx + 1); });
+  document.getElementById('articleSearchPrev').addEventListener('click', function() { goTo(currentIdx - 1); });
+
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.shiftKey) { goTo(currentIdx - 1); }
+      else { search(input.value.trim()); }
+    }
+    if (e.key === 'Escape') {
+      clearHighlights();
+      wrap.classList.remove('show');
+      input.value = '';
+      input.blur();
+    }
+  });
+
+  // Close on click outside
+  document.addEventListener('click', function(e) {
+    if (wrap.classList.contains('show') && !wrap.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      clearHighlights();
+      wrap.classList.remove('show');
+      input.value = '';
+    }
+  });
+})();
+</script>
+
+<div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<script src="/js/window-controls.js" defer></script><script src="/js/window-scroll.js" defer></script>
+</body>
+</html>

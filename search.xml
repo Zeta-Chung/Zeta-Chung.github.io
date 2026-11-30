@@ -10178,6 +10178,189 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
       </tags>
   </entry>
   <entry>
+    <title>2-5.过程</title>
+    <url>/2026/11/30/2-5.%E8%BF%87%E7%A8%8B/</url>
+    <content><![CDATA[<p>x86-64对过程这种抽象的机器实现，包括过程的定义，以及使用寄存器和栈来实现过程。</p>
+<span id="more"></span>
+<h1 id="总览"><a class="markdownIt-Anchor" href="#总览"></a> 总览</h1>
+<h2 id="定义"><a class="markdownIt-Anchor" href="#定义"></a> 定义</h2>
+<ol>
+<li>
+<p>过程是软件中一种重要的<strong>抽象</strong>，提供一种<strong>封装代码</strong>的方式，用一组指定的参数和一个可视性的返回值实现某种功能。</p>
+</li>
+<li>
+<p>函数(function), 方法(method), 子例程(subroutine), 处理函数(handler)等都是过程。</p>
+</li>
+</ol>
+<h2 id="实现机制"><a class="markdownIt-Anchor" href="#实现机制"></a> 实现机制</h2>
+<p>假设过程P调用过程Q, Q完成后返回到P:</p>
+<ol>
+<li>
+<p><strong>转移控制</strong>: 在进入过程Q的时候，<strong>程序计数器</strong>必须被设置为<strong>Q的代码的起始地址</strong>，然后在返回时，要把程序计数器设置为<strong>P中调用Q后面那条指令的地址</strong>。</p>
+</li>
+<li>
+<p><strong>数据传送</strong>: P向Q提供一个或多个参数，Q必须向P返回一个值。</p>
+</li>
+<li>
+<p><strong>分配和释放内存</strong>: 在开始时，Q可能需要为局部变量分配空间，而在返回前，又必须释放这些存储空间。</p>
+</li>
+</ol>
+<blockquote>
+<p>过程的机器级支持需要包括一个或多个以上机制</p>
+</blockquote>
+<h1 id="运行时栈"><a class="markdownIt-Anchor" href="#运行时栈"></a> 运行时栈</h1>
+<h2 id="行为"><a class="markdownIt-Anchor" href="#行为"></a> 行为</h2>
+<ol>
+<li>
+<p>程序用<strong>栈</strong>和<strong>程序寄存器</strong>存放着传递控制和数据、分配内存需要的信息。</p>
+</li>
+<li>
+<p>当P调用Q时, P的控制和数据信息会添加到栈顶, 当Q返回P时这些信息会被释放。</p>
+</li>
+<li>
+<p>汇编实现方法见<a href="2026/11/12/2-2.%E8%AE%BF%E9%97%AE%E4%BF%A1%E6%81%AF/#L123">前文</a></p>
+</li>
+</ol>
+<h2 id="栈帧"><a class="markdownIt-Anchor" href="#栈帧"></a> 栈帧</h2>
+<h3 id="是什么"><a class="markdownIt-Anchor" href="#是什么"></a> 是什么</h3>
+<p>栈帧是一次过程调用期间按需使用的一段栈空间，可存放局部变量、需要保存的寄存器值等。被调用过程可以在进入后分配自己的栈空间，并在返回前释放；调用者也可能在调用前把额外参数放到栈上。</p>
+<h3 id="做什么"><a class="markdownIt-Anchor" href="#做什么"></a> 做什么</h3>
+<p>例如，当P调用Q时:</p>
+<ol>
+<li>
+<p>CPU执行P中的<code>call</code>时，把紧随<code>call</code>之后的指令地址作为返回地址压栈，指明Q返回后从哪里继续执行。</p>
+</li>
+<li>
+<p>按需保存调用后还要使用的寄存器值，以及Q执行期间需要放在栈上的局部数据。</p>
+</li>
+<li>
+<p>传递参数：前6个整数或指针参数可通过寄存器传递；更多参数由P在<code>call</code>前放到栈上，Q进入后从栈中取得。</p>
+</li>
+</ol>
+<blockquote>
+<p>如果所有的局部变量都能保存在寄存器中，且函数不调用其他任何函数, 则可以省略栈帧，只用寄存器处理</p>
+</blockquote>
+<ol start="4">
+<li>大部分过程的栈帧都是定长的，除了有些过程需要变长的帧。</li>
+</ol>
+<h2 id="栈上的局部存储"><a class="markdownIt-Anchor" href="#栈上的局部存储"></a> 栈上的局部存储</h2>
+<h3 id="使用情景"><a class="markdownIt-Anchor" href="#使用情景"></a> 使用情景</h3>
+<ol>
+<li>
+<p>寄存器不足存放所有本地数据</p>
+</li>
+<li>
+<p>被调用过程对一个局部变量使用运算符&amp;, 此时必须能够为它产生一个地址</p>
+</li>
+<li>
+<p>被调用过程的某些局部变量是<strong>数组或结构</strong>，因此必须能够通过<strong>数组或结构</strong>引用被访问到。</p>
+</li>
+</ol>
+<h1 id="转移控制"><a class="markdownIt-Anchor" href="#转移控制"></a> 转移控制</h1>
+<h2 id="call指令"><a class="markdownIt-Anchor" href="#call指令"></a> call指令</h2>
+<p>|指令|描述|<br />
+|call Label|从汇编代码中的Label对应的地址处开始过程调用(直接调用)|<br />
+|call *Operand|从寄存器或内存操作数取得目标地址，再开始过程调用(间接调用)|</p>
+<ol>
+<li>
+<p>作用：开始调用过程，并指明<strong>被调用过程</strong>的起始地址</p>
+</li>
+<li>
+<p>行为：CPU先使%rsp减8，再把紧随<code>call</code>之后的指令地址存入新栈顶，最后把PC设置为被调用过程的起始地址。</p>
+</li>
+</ol>
+<blockquote>
+<p>PC对应的寄存器是%rip, 此时栈顶%rsp指向返回地址。</p>
+</blockquote>
+<ol start="3">
+<li>通过把返回地址压栈的机制，可以使被调用的过程返回到程序中正确的位置, 并且调用/返回机制刚好与栈后进先出的机制相符。</li>
+</ol>
+<h2 id="ret指令"><a class="markdownIt-Anchor" href="#ret指令"></a> ret指令</h2>
+<ol>
+<li>
+<p>书写方法: <code>ret</code></p>
+</li>
+<li>
+<p>作用: 声明从过程调用中返回。</p>
+</li>
+<li>
+<p>行为：被调用过程先恢复自己使用的栈空间，使%rsp指向返回地址；<code>ret</code>从栈顶取出该地址，使%rsp加8，并从该地址继续执行。</p>
+</li>
+</ol>
+<h1 id="数据传送"><a class="markdownIt-Anchor" href="#数据传送"></a> 数据传送</h1>
+<p>在x86-64中，调用者P在执行<code>call</code>前把前6个<strong>整数或指针</strong>参数依次放入下列寄存器；被调用者Q进入后从相同位置读取。参数类型决定使用寄存器的哪一部分，指针使用64位寄存器。</p>
+<table>
+<thead>
+<tr>
+<th>操作数大小</th>
+<th>第一个参数</th>
+<th>第二个参数</th>
+<th>第三个参数</th>
+<th>第四个参数</th>
+<th>第五个参数</th>
+<th>第六个参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64位</td>
+<td>%rdi</td>
+<td>%rsi</td>
+<td>%rdx</td>
+<td>%rcx</td>
+<td>%r8</td>
+<td>%r9</td>
+</tr>
+<tr>
+<td>32位</td>
+<td>%edi</td>
+<td>%esi</td>
+<td>%edx</td>
+<td>%ecx</td>
+<td>%r8d</td>
+<td>%r9d</td>
+</tr>
+<tr>
+<td>16位</td>
+<td>%di</td>
+<td>%si</td>
+<td>%dx</td>
+<td>%cx</td>
+<td>%r8w</td>
+<td>%r9w</td>
+</tr>
+<tr>
+<td>8位</td>
+<td>%dil</td>
+<td>%sil</td>
+<td>%dl</td>
+<td>%cl</td>
+<td>%r8b</td>
+<td>%r9b</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>第7个及以后的整数或指针参数由调用者在<code>call</code>前放到栈上, 且保持8字节对齐。</li>
+</ol>
+<blockquote>
+<p>第7个参数离栈顶最近，随后的参数地址依次增大。Q刚进入、尚未调整%rsp时，8(%rsp)是第7个参数，16(%rsp)是第8个参数</p>
+</blockquote>
+<ol start="2">
+<li>
+<p>整数或指针返回值通常放在%rax中；返回类型较窄时使用相应的低位部分，例如<code>int</code>结果使用%eax。</p>
+</li>
+<li>
+<p>参数的顺序就是函数声明中的顺序。例如function(int a, long b, char c), a存储在%edi中, b存储在%rsi中, c存储在%dl中</p>
+</li>
+</ol>
+]]></content>
+      <tags>
+        <tag>学习笔记</tag>
+        <tag>CSAPP</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>关于</title>
     <url>/about/index.html</url>
     <content><![CDATA[<!-- xp-about -->
@@ -10186,7 +10369,7 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 <section class="about-profile" aria-label="个人资料">
     <h2 class="profile-window-title">个人资料</h2>
     <div class="about-profile-identity"><img src="&#x2F;images&#x2F;my-avatar.png" alt="" width="48" height="48"><strong>ZetaC</strong></div>
-    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">24 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
+    <nav class="about-profile-stats" aria-label="站点统计"><a href="&#x2F;archives&#x2F;">25 篇日志</a><a href="&#x2F;tags&#x2F;">7 个标签</a></nav>
   </section>
 <p class="xp-profile-signature">The answer  is blowin'in the wind</p>
 </section>
