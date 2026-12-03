@@ -10291,9 +10291,24 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span></span></span></spa
 </ol>
 <h1 id="转移控制"><a class="markdownIt-Anchor" href="#转移控制"></a> 转移控制</h1>
 <h2 id="call指令"><a class="markdownIt-Anchor" href="#call指令"></a> call指令</h2>
-<p>|指令|描述|<br />
-|call Label|从汇编代码中的Label对应的地址处开始过程调用(直接调用)|<br />
-|call *Operand|从寄存器或内存操作数取得目标地址，再开始过程调用(间接调用)|</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>call Label</td>
+<td>从汇编代码中的Label对应的地址处开始过程调用(直接调用)</td>
+</tr>
+<tr>
+<td>call *Operand</td>
+<td>从寄存器或内存操作数取得目标地址，再开始过程调用(间接调用)</td>
+</tr>
+</tbody>
+</table>
 <ol>
 <li>
 <p>作用：开始调用过程，并指明<strong>被调用过程</strong>的起始地址</p>
